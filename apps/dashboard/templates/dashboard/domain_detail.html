@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ domain.domain }} — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ domain.domain }}</h1>
+  <div>
+    <form method="post" action="{% url 'reports:generate_domain' domain.pk %}" style="display:inline;">{% csrf_token %}<button type="submit" class="btn btn-outline">Generate Report</button></form>
+    <a href="{% url 'dashboard:export_domain_csv' domain.pk %}" class="btn btn-outline">Export CSV</a>
+    <button class="btn btn-primary"
+            hx-post="{% url 'dashboard:trigger_scan' domain.pk %}"
+            hx-swap="outerHTML"
+            hx-confirm="Start a new scan of {{ domain.domain }}?">
+      Scan Now
+    </button>
+  </div>
+</div>
+
+<div class="metrics-row">
+  <div class="metric-card">
+    <div class="metric-value"><span class="score-badge {{ score_class }}">{{ domain.compliance_score|floatformat:0|default:"—" }}%</span></div>
+    <div class="metric-label">Compliance Score</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ domain.page_count }}</div>
+    <div class="metric-label">Pages</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ domain.total_violations }}</div>
+    <div class="metric-label">Violations</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ domain.critical_violations }}</div>
+    <div class="metric-label">Critical</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Info</h3>
+  </div>
+  <table>
+    <tr><td><strong>Status</strong></td><td><span class="status-badge {{ domain.status }}">{{ domain.get_status_display }}</span></td></tr>
+    <tr><td><strong>Discovery Method</strong></td><td>{{ domain.get_discovery_method_display }}</td></tr>
+    <tr><td><strong>Department</strong></td><td>
+      <form hx-post="{% url 'dashboard:assign_domain_dept' domain.pk %}" hx-target="#dept-result" hx-swap="innerHTML" style="display:flex; gap:0.5rem; align-items:center;">
+        {% csrf_token %}
+        <select name="department_id" class="form-select">
+          <option value="">Unassigned</option>
+          {% for dept in departments %}
+          <option value="{{ dept.id }}" {% if domain.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline" style="font-size:0.75rem; padding:0.2rem 0.5rem;">Save</button>
+        <span id="dept-result"></span>
+      </form>
+    </td></tr>
+    <tr><td><strong>Owner</strong></td><td>{{ domain.owner_name|default:"—" }} {{ domain.owner_email|default:"" }}</td></tr>
+    <tr><td><strong>Last Crawled</strong></td><td>{{ domain.last_crawled|date:"M d, Y H:i"|default:"Never" }}</td></tr>
+    <tr><td><strong>First Seen</strong></td><td>{{ domain.first_seen|date:"M d, Y" }}</td></tr>
+    {% if domain.redirects_to %}<tr><td><strong>Redirects To</strong></td><td>{{ domain.redirects_to }}</td></tr>{% endif %}
+    {% if domain.notes %}<tr><td><strong>Notes</strong></td><td>{{ domain.notes }}</td></tr>{% endif %}
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Pages ({{ pages|length }})</h3></div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>URL</th><th>Title</th><th>Violations</th><th>Review</th><th>Last Scanned</th></tr></thead>
+      <tbody>
+        {% for p in pages %}
+        <tr>
+          <td><a href="{% url 'dashboard:page_detail' p.pk %}">{{ p.path|truncatechars:60 }}</a></td>
+          <td>{{ p.title|truncatechars:40 }}</td>
+          <td>
+            {% if p.critical_count %}<span class="severity-pill critical">{{ p.critical_count }}</span>{% endif %}
+            {% if p.serious_count %}<span class="severity-pill serious">{{ p.serious_count }}</span>{% endif %}
+            {% if p.moderate_count %}<span class="severity-pill moderate">{{ p.moderate_count }}</span>{% endif %}
+            {% if p.minor_count %}<span class="severity-pill minor">{{ p.minor_count }}</span>{% endif %}
+            {% if p.is_compliant and not p.critical_count and not p.serious_count %}<span style="color:var(--success);">&#10003;</span>{% endif %}
+          </td>
+          <td>
+            {% if p.review_status == "reviewed" %}<span class="score-badge good" style="font-size:0.7rem;">Reviewed</span>
+            {% elif p.review_status == "in_review" %}<span class="score-badge warning" style="font-size:0.7rem;">In Review</span>
+            {% elif p.review_status == "needs_recheck" %}<span class="score-badge bad" style="font-size:0.7rem;">Recheck</span>
+            {% else %}<span style="color:var(--text-light); font-size:0.75rem;">—</span>{% endif %}
+          </td>
+          <td>{{ p.last_scanned|date:"M d, Y"|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No pages scanned yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Crawl History</h3></div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Started</th><th>Status</th><th>Pages</th><th>Violations</th></tr></thead>
+      <tbody>
+        {% for run in crawl_runs %}
+        <tr>
+          <td>{{ run.started_at|date:"M d, Y H:i"|default:"—" }}</td>
+          <td><span class="status-badge {{ run.status }}">{{ run.get_status_display }}</span></td>
+          <td>{{ run.pages_scanned }}</td>
+          <td>{{ run.total_violations }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">No crawl history.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

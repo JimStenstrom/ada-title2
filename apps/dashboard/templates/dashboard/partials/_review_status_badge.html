@@ -1,0 +1,9 @@
+{% if page.review_status == "reviewed" %}
+<span class="score-badge good">Reviewed</span>
+{% elif page.review_status == "in_review" %}
+<span class="score-badge warning">In Review</span>
+{% elif page.review_status == "needs_recheck" %}
+<span class="score-badge bad">Needs Recheck</span>
+{% else %}
+<span class="score-badge" style="background:rgba(0,0,0,0.06); color:var(--text-light);">Unreviewed</span>
+{% endif %}

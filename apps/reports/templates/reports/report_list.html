@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Reports — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Reports</h1>
+  <div style="display:flex; gap:0.5rem;">
+    <form method="post" action="{% url 'reports:generate_executive' %}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Generate Executive Report</button>
+    </form>
+    <form method="post" action="{% url 'reports:generate_risk' %}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary" style="background:var(--accent);">Generate Risk Report</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Generate Domain Report</h3></div>
+  <form method="post" style="display:flex; gap:0.5rem; align-items:center;">
+    {% csrf_token %}
+    <select name="domain_pk" class="form-select" id="domain-select" style="flex:1;">
+      {% for d in domains %}
+      <option value="{{ d.id }}">{{ d.domain }} ({{ d.total_violations }} violations)</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-outline" onclick="this.form.action='/reports/generate/domain/' + document.getElementById('domain-select').value + '/'">Generate Domain Report</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Generated Reports</h3></div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Title</th><th>Type</th><th>Generated</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for report in reports %}
+        <tr>
+          <td><a href="{% url 'reports:report_detail' report.pk %}">{{ report.title }}</a></td>
+          <td>{{ report.get_report_type_display }}</td>
+          <td>{{ report.generated_at|date:"M d, Y H:i" }}</td>
+          <td>
+            {% if report.pdf_file %}
+            <a href="{% url 'reports:download_pdf' report.pk %}" class="btn btn-outline" style="font-size:0.75rem; padding:0.25rem 0.5rem;">Download PDF</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="text-align:center; color:var(--text-light); padding:2rem;">
+          No reports generated yet. Use the buttons above to create one.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

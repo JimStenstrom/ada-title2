@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Low Hanging Fruit — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Low Hanging Fruit</h1>
+</div>
+
+<div class="metrics-row">
+  <div class="metric-card">
+    <div class="metric-value">{{ total_open }}</div>
+    <div class="metric-label">Open Violations</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value" style="color:var(--success);">{{ total_fixable_from_templates }}</div>
+    <div class="metric-label">Fixable via Templates</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ total_rules }}</div>
+    <div class="metric-label">Unique Issue Types</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ systemic|length }}</div>
+    <div class="metric-label">Systemic (fix once)</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Systemic Issues — Fix the Template, Resolve Hundreds</h3>
+  </div>
+  <p style="font-size:0.85rem; color:var(--text-light); margin-bottom:1rem;">
+    These issues appear across many pages because they originate in shared templates, themes, or components.
+    Fixing the root template resolves all instances at once.
+  </p>
+
+  {% for g in systemic %}
+  <div class="violation-detail {{ g.impact }}" style="margin-bottom:1rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <span class="severity-pill {{ g.impact }}">{{ g.impact }}</span>
+        <strong style="font-size:1.05rem;">{{ g.rule_id }}</strong>
+        {% if g.effort == "low" %}
+        <span style="background:rgba(46,125,50,0.12); color:var(--success); padding:0.15rem 0.5rem; border-radius:3px; font-size:0.75rem; font-weight:600;">Quick fix</span>
+        {% endif %}
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:1.5rem; font-weight:700; color:var(--primary);">{{ g.count }}</div>
+        <div style="font-size:0.75rem; color:var(--text-light);">violations across {{ g.affected_pages }} pages</div>
+      </div>
+    </div>
+
+    {% if g.suggestion %}
+    <p style="margin-bottom:0.5rem;">{{ g.suggestion.summary }}</p>
+
+    <div style="padding:0.75rem; background:rgba(46,125,50,0.06); border:1px solid rgba(46,125,50,0.2); border-radius:6px; margin-bottom:0.5rem;">
+      <div style="font-size:0.8rem; font-weight:600; color:var(--success); margin-bottom:0.25rem;">How to fix (WCAG {{ g.suggestion.wcag }})</div>
+      <p style="font-size:0.85rem; margin-bottom:0.5rem;">{{ g.suggestion.fix }}</p>
+      {% if g.suggestion.code_before %}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; font-size:0.75rem;">
+        <div>
+          <div style="color:var(--critical); font-weight:600; margin-bottom:0.15rem;">Before:</div>
+          <pre style="margin:0; background:rgba(197,53,27,0.06); border:1px solid rgba(197,53,27,0.15);">{{ g.suggestion.code_before }}</pre>
+        </div>
+        <div>
+          <div style="color:var(--success); font-weight:600; margin-bottom:0.15rem;">After:</div>
+          <pre style="margin:0; background:rgba(46,125,50,0.06); border:1px solid rgba(46,125,50,0.15);">{{ g.suggestion.code_after }}</pre>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if g.sample_html %}
+    <details>
+      <summary style="font-size:0.8rem; color:var(--text-light); cursor:pointer;">Example from {{ g.sample_url|truncatechars:60 }}</summary>
+      <pre style="font-size:0.75rem; margin-top:0.25rem;">{{ g.sample_html }}</pre>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if per_page %}
+<div class="card">
+  <div class="card-header">
+    <h3>Per-Page Issues — Need Individual Fixes</h3>
+  </div>
+  <p style="font-size:0.85rem; color:var(--text-light); margin-bottom:1rem;">
+    These issues vary per page and require individual attention (e.g., each image needs its own alt text).
+  </p>
+
+  {% for g in per_page %}
+  <div class="violation-detail {{ g.impact }}" style="margin-bottom:0.75rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <span class="severity-pill {{ g.impact }}">{{ g.impact }}</span>
+        <strong>{{ g.rule_id }}</strong>
+        {% if g.effort == "low" %}
+        <span style="background:rgba(46,125,50,0.12); color:var(--success); padding:0.1rem 0.4rem; border-radius:3px; font-size:0.7rem;">Quick fix</span>
+        {% endif %}
+      </div>
+      <span style="font-size:0.9rem; font-weight:600;">{{ g.count }} violations / {{ g.affected_pages }} pages</span>
+    </div>
+    {% if g.suggestion %}
+    <p style="font-size:0.85rem; margin-top:0.25rem;">{{ g.suggestion.summary }}</p>
+    <p style="font-size:0.8rem; color:var(--success); margin-top:0.25rem;">Fix: {{ g.suggestion.fix }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

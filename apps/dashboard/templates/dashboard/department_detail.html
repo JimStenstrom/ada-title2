@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ department.name }} — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ department.name }}</h1>
+</div>
+
+<div class="metrics-row">
+  <div class="metric-card">
+    <div class="metric-value"><span class="score-badge {{ score_class }}">{{ department.compliance_score|floatformat:0|default:"—" }}%</span></div>
+    <div class="metric-label">Compliance Score</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ department.domain_count }}</div>
+    <div class="metric-label">Domains</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ department.page_count }}</div>
+    <div class="metric-label">Pages</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ department.total_violations }}</div>
+    <div class="metric-label">Violations</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Domains</h3></div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Domain</th><th>Score</th><th>Violations</th><th>Pages</th></tr></thead>
+      <tbody>
+        {% for d in domains %}
+        <tr>
+          <td><a href="{% url 'dashboard:domain_detail' d.pk %}">{{ d.domain }}</a></td>
+          <td>
+            {% if d.compliance_score is not None %}
+            <span class="score-badge {% if d.compliance_score >= 80 %}good{% elif d.compliance_score >= 50 %}warning{% else %}bad{% endif %}">
+              {{ d.compliance_score|floatformat:0 }}%
+            </span>
+            {% else %}&mdash;{% endif %}
+          </td>
+          <td>{{ d.total_violations }}</td>
+          <td>{{ d.page_count }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">No domains assigned to this department.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Pages with Most Violations</h3></div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>URL</th><th>Violations</th><th>Compliant</th></tr></thead>
+      <tbody>
+        {% for p in pages %}
+        <tr>
+          <td><a href="{% url 'dashboard:page_detail' p.pk %}">{{ p.url|truncatechars:80 }}</a></td>
+          <td>{{ p.violation_count }}</td>
+          <td>{% if p.is_compliant %}&#10003;{% else %}&#10007;{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3">No pages found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Start Review — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Start a Guided Review Session</h1>
+</div>
+
+<div class="card" style="max-width:600px;">
+  <form method="post" action="{% url 'dashboard:start_review' %}">
+    {% csrf_token %}
+
+    <div style="margin-bottom:1.5rem;">
+      <label style="font-weight:600; display:block; margin-bottom:0.5rem;">Your Name</label>
+      <input type="text" name="reviewer_name" placeholder="Enter your name" required
+             style="width:100%; padding:0.5rem 0.75rem; border:1px solid var(--border); border-radius:6px; font-size:0.9rem;">
+    </div>
+
+    <div style="margin-bottom:1.5rem;">
+      <label style="font-weight:600; display:block; margin-bottom:0.5rem;">Review Category</label>
+      <p style="font-size:0.85rem; color:var(--text-light); margin-bottom:0.75rem;">
+        Pick one category to focus on. You'll review the same checklist on every page, which builds expertise and consistency.
+      </p>
+      {% for val, label in categories %}
+      <label style="display:flex; align-items:center; gap:0.75rem; padding:0.75rem; border:1px solid var(--border); border-radius:6px; margin-bottom:0.5rem; cursor:pointer;">
+        <input type="radio" name="category" value="{{ val }}" {% if forloop.first %}checked{% endif %}>
+        <div>
+          <strong>{{ label }}</strong>
+          {% if val == "keyboard" %}
+          <div style="font-size:0.8rem; color:var(--text-light);">Tab order, keyboard traps, focus indicators, skip links</div>
+          {% elif val == "heading_structure" %}
+          <div style="font-size:0.8rem; color:var(--text-light);">Heading hierarchy, ARIA landmarks, page structure</div>
+          {% elif val == "content_quality" %}
+          <div style="font-size:0.8rem; color:var(--text-light);">Alt text accuracy, link text clarity, plain language</div>
+          {% elif val == "screen_reader" %}
+          <div style="font-size:0.8rem; color:var(--text-light);">Form labels, ARIA live regions, table headers, announcements</div>
+          {% endif %}
+        </div>
+      </label>
+      {% endfor %}
+    </div>
+
+    <div style="margin-bottom:1.5rem;">
+      <label style="font-weight:600; display:block; margin-bottom:0.5rem;">Scope (optional)</label>
+      <select name="domain_id" class="form-select" style="width:100%;">
+        <option value="">All scanned domains</option>
+        {% for d in domains %}
+        <option value="{{ d.id }}">{{ d.domain }} ({{ d.page_count }} pages)</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%; padding:0.75rem; font-size:1rem;">
+      Start Review Session
+    </button>
+  </form>
+</div>
+{% endblock %}

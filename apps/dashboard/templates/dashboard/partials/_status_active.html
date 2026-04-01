@@ -1,0 +1,68 @@
+{% if active_crawls %}
+<div class="card">
+  <div class="card-header">
+    <h3>Active Crawls</h3>
+    <span class="severity-pill minor" style="animation: pulse 2s infinite;">Running</span>
+  </div>
+  {% for run in active_crawls %}
+  <div class="violation-detail minor" style="margin-bottom:1rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+      <div>
+        <strong style="font-size:1.1rem;">{{ run.domain.domain }}</strong>
+        <span style="color:var(--text-light); margin-left:0.75rem; font-size:0.85rem;">
+          Started {{ run.started_at|timesince }} ago
+        </span>
+      </div>
+      <span style="font-size:0.85rem; color:var(--text-light);">
+        {{ run.pages_scanned }} / {{ run.pages_discovered }} pages scanned
+        {% if run.pages_failed %} ({{ run.pages_failed }} failed){% endif %}
+      </span>
+    </div>
+    {% if run.pages_discovered > 0 %}
+    <div style="background:var(--border); border-radius:4px; height:8px; overflow:hidden;">
+      <div style="background:var(--primary); height:100%; width:{% widthratio run.pages_scanned run.pages_discovered 100 %}%; transition:width 0.5s;"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-top:0.5rem; font-size:0.8rem; color:var(--text-light);">
+      <span>{% widthratio run.pages_scanned run.pages_discovered 100 %}% complete</span>
+      <span>{{ run.total_violations }} violations found</span>
+    </div>
+    {% else %}
+    <div style="font-size:0.85rem; color:var(--text-light);">Crawling pages...</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if queued_crawls %}
+<div class="card">
+  <div class="card-header"><h3>Queued ({{ queued_crawls|length }})</h3></div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Domain</th><th>Queued</th></tr></thead>
+      <tbody>
+        {% for run in queued_crawls %}
+        <tr>
+          <td>{{ run.domain.domain }}</td>
+          <td>{{ run.id }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if not active_crawls and not queued_crawls %}
+<div class="card" style="text-align:center; padding:2rem; color:var(--text-light);">
+  <p style="font-size:1.1rem;">No active or queued crawls.</p>
+  <p style="font-size:0.85rem; margin-top:0.5rem;">Use the buttons above to start a discovery or scan.</p>
+</div>
+{% endif %}
+
+<style>
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+</style>

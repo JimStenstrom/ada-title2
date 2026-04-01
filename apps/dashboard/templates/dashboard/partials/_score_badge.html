@@ -1,0 +1,5 @@
+{% if score is not None %}
+<span class="score-badge {% if score >= 80 %}good{% elif score >= 50 %}warning{% else %}bad{% endif %}">
+  {{ score|floatformat:0 }}%
+</span>
+{% else %}&mdash;{% endif %}

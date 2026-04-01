@@ -1,0 +1,5 @@
+{% for v in violations %}
+{% include "dashboard/partials/_violation_row.html" %}
+{% empty %}
+<tr><td colspan="6">No violations found.</td></tr>
+{% endfor %}

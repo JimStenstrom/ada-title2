@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Status — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Crawl & Discovery Status</h1>
+  <div style="display:flex; gap:0.5rem;">
+    <button class="btn btn-primary"
+            hx-post="{% url 'dashboard:trigger_discovery' %}"
+            hx-swap="outerHTML"
+            hx-confirm="Run full discovery (CT logs, DNS, sitemaps)?">
+      Run Discovery
+    </button>
+    <button class="btn btn-accent"
+            hx-post="{% url 'dashboard:trigger_scan_all' %}"
+            hx-swap="outerHTML"
+            hx-confirm="Scan all active domains? This may take a while.">
+      Scan All Domains
+    </button>
+    <button class="btn btn-outline"
+            hx-post="{% url 'dashboard:cleanup_stale' %}"
+            hx-swap="outerHTML"
+            hx-confirm="Mark all stale crawls (running > 2 hours) as failed?">
+      Cleanup Stale
+    </button>
+  </div>
+</div>
+
+<div id="status-live"
+     hx-get="{% url 'dashboard:status_poll' %}"
+     hx-trigger="every 5s"
+     hx-swap="innerHTML">
+  {% include "dashboard/partials/_status_active.html" %}
+</div>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card-header"><h3>Recently Completed</h3></div>
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Domain</th>
+          <th>Status</th>
+          <th>Pages</th>
+          <th>Violations</th>
+          <th>Duration</th>
+          <th>Completed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for run in recent_completed %}
+        <tr>
+          <td><a href="{% url 'dashboard:domain_detail' run.domain.pk %}">{{ run.domain.domain }}</a></td>
+          <td>
+            {% if run.status == "completed" %}
+            <span class="status-badge active">Completed</span>
+            {% else %}
+            <span class="severity-pill critical">Failed</span>
+            {% endif %}
+          </td>
+          <td>{{ run.pages_scanned }}</td>
+          <td>{{ run.total_violations }}</td>
+          <td>
+            {% if run.started_at and run.completed_at %}
+              {{ run.completed_at|timeuntil:run.started_at }}
+            {% else %}—{% endif %}
+          </td>
+          <td>{{ run.completed_at|date:"M d, H:i"|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No completed crawls yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Recent Discovery Runs (last 24h)</h3></div>
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr><th>Method</th><th>Target</th><th>Started</th><th>Found</th><th>New</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for run in recent_discovery %}
+        <tr>
+          <td>{{ run.get_method_display }}</td>
+          <td><code>{{ run.query_target }}</code></td>
+          <td>{{ run.started_at|date:"H:i" }}</td>
+          <td>{{ run.domains_found }}</td>
+          <td>{{ run.new_domains }}</td>
+          <td>
+            {% if run.completed_at %}
+              {% if run.error %}<span class="severity-pill critical">Error</span>
+              {% else %}<span class="status-badge active">Done</span>{% endif %}
+            {% else %}<span class="severity-pill minor">Running</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No discovery runs in the last 24 hours.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}{{ page.url|truncatechars:60 }} — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Page Review</h1>
+  <div style="display:flex; gap:0.5rem; align-items:center;">
+    <a href="{% url 'dashboard:domain_detail' page.domain.pk %}" class="btn btn-outline">Back to {{ page.domain }}</a>
+    <a href="{{ page.url }}" target="_blank" rel="noopener" class="btn btn-outline">Open Page</a>
+  </div>
+</div>
+
+{# Review Status Banner #}
+<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+  <div style="display:flex; align-items:center; gap:1rem;">
+    <span id="review-badge">{% include "dashboard/partials/_review_status_badge.html" %}</span>
+    <div>
+      <strong>{{ page.url }}</strong>
+      <div style="font-size:0.8rem; color:var(--text-light);">
+        {{ page.title|default:"No title" }}
+        {% if page.reviewed_by %} — Reviewed by {{ page.reviewed_by }} on {{ page.reviewed_at|date:"M d, Y" }}{% endif %}
+      </div>
+    </div>
+  </div>
+  <form hx-post="{% url 'dashboard:mark_page_reviewed' page.pk %}"
+        hx-target="#review-badge"
+        hx-swap="innerHTML"
+        style="display:flex; gap:0.5rem; align-items:center;">
+    {% csrf_token %}
+    <input type="text" name="reviewed_by" placeholder="Your name" value="{{ page.reviewed_by }}"
+           style="width:120px; padding:0.3rem 0.5rem; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;">
+    <select name="review_status" class="form-select">
+      <option value="in_review" {% if page.review_status == "in_review" %}selected{% endif %}>In Review</option>
+      <option value="reviewed" {% if page.review_status == "reviewed" %}selected{% endif %}>Reviewed</option>
+      <option value="needs_recheck" {% if page.review_status == "needs_recheck" %}selected{% endif %}>Needs Recheck</option>
+      <option value="unreviewed" {% if page.review_status == "unreviewed" %}selected{% endif %}>Unreviewed</option>
+    </select>
+    <button type="submit" class="btn btn-primary" style="font-size:0.8rem; padding:0.3rem 0.75rem;">Update</button>
+  </form>
+</div>
+
+{# Key Metrics #}
+<div class="metrics-row">
+  <div class="metric-card">
+    <div class="metric-value">{{ page.violation_count }}</div>
+    <div class="metric-label">Auto Violations</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ manual_violations|length }}</div>
+    <div class="metric-label">Manual Findings</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value" style="color: var(--critical)">{{ page.critical_count }}</div>
+    <div class="metric-label">Critical</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value" style="color: var(--serious)">{{ page.serious_count }}</div>
+    <div class="metric-label">Serious</div>
+  </div>
+</div>
+
+{# Enhanced Pre-Checks #}
+{% if enhanced_checks %}
+<div class="card">
+  <div class="card-header"><h3>Automated Pre-Checks</h3></div>
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:0.75rem;">
+    {% for ec in enhanced_checks %}
+    <div style="padding:0.75rem; border:1px solid var(--border); border-radius:6px; border-left:3px solid {% if ec.status == 'pass' %}var(--success){% elif ec.status == 'fail' %}var(--critical){% elif ec.status == 'warning' %}var(--warning){% else %}var(--text-light){% endif %};">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+        <strong style="font-size:0.85rem;">{{ ec.get_check_type_display }}</strong>
+        {% if ec.status == "pass" %}<span class="score-badge good" style="font-size:0.65rem;">Pass</span>
+        {% elif ec.status == "fail" %}<span class="score-badge bad" style="font-size:0.65rem;">Fail</span>
+        {% elif ec.status == "warning" %}<span class="score-badge warning" style="font-size:0.65rem;">Warning</span>
+        {% endif %}
+      </div>
+      <p style="font-size:0.8rem; color:var(--text-light);">{{ ec.summary|truncatechars:120 }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{# Page Info #}
+<div class="card">
+  <div class="card-header"><h3>Page Info</h3></div>
+  <table>
+    <tr><td><strong>Domain</strong></td><td><a href="{% url 'dashboard:domain_detail' page.domain.pk %}">{{ page.domain }}</a></td></tr>
+    <tr><td><strong>Department</strong></td><td>{{ page.department|default:"Unassigned" }}</td></tr>
+    <tr><td><strong>HTTP Status</strong></td><td>{{ page.http_status|default:"—" }}</td></tr>
+    <tr><td><strong>Last Scanned</strong></td><td>{{ page.last_scanned|date:"M d, Y H:i"|default:"Never" }}</td></tr>
+    <tr><td><strong>Link Depth</strong></td><td>{{ page.depth }}</td></tr>
+  </table>
+</div>
+
+{# Automated Violations #}
+<div class="card">
+  <div class="card-header">
+    <h3>Automated Violations ({{ violations|length }})</h3>
+  </div>
+  {% for v in violations %}
+  <div class="violation-detail {{ v.impact }}" id="auto-v-{{ v.pk }}">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+      <div>
+        <span class="severity-pill {{ v.impact }}">{{ v.impact }}</span>
+        <strong style="margin-left:0.5rem;">{{ v.rule_id }}</strong>
+        <span style="font-size:0.8rem; color:var(--text-light); margin-left:0.5rem;">WCAG {{ v.wcag_criteria|join:", " }}</span>
+      </div>
+      <form hx-post="{% url 'dashboard:update_issue_status' v.pk %}"
+            hx-target="#auto-v-{{ v.pk }}"
+            hx-swap="outerHTML"
+            style="display:flex; gap:0.25rem; align-items:center;">
+        {% csrf_token %}
+        <select name="status" class="form-select" onchange="this.form.requestSubmit()" style="font-size:0.75rem;">
+          {% for val, label in statuses %}
+          <option value="{{ val }}" {% if v.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+    <p>{{ v.description }}</p>
+
+    {# Fix Suggestion #}
+    {% if v.suggestion %}
+    <div style="margin-top:0.75rem; padding:0.75rem; background:rgba(46,125,50,0.06); border:1px solid rgba(46,125,50,0.2); border-radius:6px;">
+      <div style="font-size:0.8rem; font-weight:600; color:var(--success); margin-bottom:0.25rem;">
+        How to fix
+        {% if v.suggestion.effort == "low" %}<span style="background:rgba(46,125,50,0.12); padding:0.1rem 0.4rem; border-radius:3px; font-size:0.7rem; margin-left:0.5rem;">Quick fix</span>{% endif %}
+        {% if v.suggestion.systemic %}<span style="background:rgba(21,101,192,0.12); color:var(--minor); padding:0.1rem 0.4rem; border-radius:3px; font-size:0.7rem; margin-left:0.25rem;">Template fix</span>{% endif %}
+      </div>
+      <p style="font-size:0.85rem; margin-bottom:0.5rem;">{{ v.suggestion.fix }}</p>
+      {% if v.suggestion.code_before %}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; font-size:0.75rem;">
+        <div>
+          <div style="color:var(--critical); font-weight:600; margin-bottom:0.15rem;">Before:</div>
+          <pre style="margin:0; background:rgba(197,53,27,0.06); border:1px solid rgba(197,53,27,0.15);">{{ v.suggestion.code_before }}</pre>
+        </div>
+        <div>
+          <div style="color:var(--success); font-weight:600; margin-bottom:0.15rem;">After:</div>
+          <pre style="margin:0; background:rgba(46,125,50,0.06); border:1px solid rgba(46,125,50,0.15);">{{ v.suggestion.code_after }}</pre>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if v.failure_summary %}
+    <p style="margin-top:0.5rem; font-size:0.85rem; color:var(--text-light);">{{ v.failure_summary }}</p>
+    {% endif %}
+    {% if v.html_snippet %}
+    <pre>{{ v.html_snippet|truncatechars:300 }}</pre>
+    {% endif %}
+    {% if v.css_selector %}
+    <p style="margin-top:0.25rem; font-size:0.8rem;"><code>{{ v.css_selector }}</code></p>
+    {% endif %}
+    {% if v.help_url %}
+    <p style="margin-top:0.25rem;"><a href="{{ v.help_url }}" target="_blank" rel="noopener" style="font-size:0.8rem;">Learn more</a></p>
+    {% endif %}
+    {# Notes #}
+    <details style="margin-top:0.5rem;">
+      <summary style="font-size:0.8rem; color:var(--text-light); cursor:pointer;">
+        Notes {% if v.status_notes %}(has notes){% endif %}
+      </summary>
+      <form hx-post="{% url 'dashboard:update_violation_notes' v.pk %}"
+            hx-target="#notes-saved-{{ v.pk }}"
+            hx-swap="innerHTML"
+            style="margin-top:0.5rem;">
+        {% csrf_token %}
+        <textarea name="notes" rows="2" style="width:100%; font-size:0.85rem; padding:0.5rem; border:1px solid var(--border); border-radius:4px; resize:vertical;">{{ v.status_notes }}</textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.25rem;">
+          <button type="submit" class="btn btn-outline" style="font-size:0.75rem; padding:0.2rem 0.5rem;">Save Notes</button>
+          <span id="notes-saved-{{ v.pk }}" style="font-size:0.8rem;"></span>
+        </div>
+      </form>
+    </details>
+  </div>
+  {% empty %}
+  <p style="color:var(--text-light);">No automated violations found on this page.</p>
+  {% endfor %}
+</div>
+
+{# Manual Violations #}
+<div class="card">
+  <div class="card-header">
+    <h3>Manual Findings ({{ manual_violations|length }})</h3>
+  </div>
+  <div id="manual-violations-list">
+    {% include "dashboard/partials/_manual_violations.html" %}
+  </div>
+
+  {# Add Manual Finding Form #}
+  <details style="margin-top:1rem; border-top:1px solid var(--border); padding-top:1rem;">
+    <summary style="cursor:pointer; font-weight:600; color:var(--primary);">+ Add Manual Finding</summary>
+    <form hx-post="{% url 'dashboard:add_manual_violation' page.pk %}"
+          hx-target="#manual-violations-list"
+          hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful) this.reset()"
+          style="margin-top:1rem; display:grid; gap:0.75rem;">
+      {% csrf_token %}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem;">
+        <div>
+          <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.25rem;">Category</label>
+          <select name="category" class="form-select" style="width:100%;" required>
+            {% for val, label in categories %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.25rem;">Severity</label>
+          <select name="severity" class="form-select" style="width:100%;" required>
+            {% for val, label in severities %}
+            <option value="{{ val }}" {% if val == "serious" %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.25rem;">Found by</label>
+          <input type="text" name="found_by" placeholder="Your name" required
+                 style="width:100%; padding:0.4rem 0.75rem; border:1px solid var(--border); border-radius:6px; font-size:0.85rem;">
+        </div>
+      </div>
+      <div>
+        <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.25rem;">Title</label>
+        <input type="text" name="title" placeholder="Short description of the issue" required
+               style="width:100%; padding:0.4rem 0.75rem; border:1px solid var(--border); border-radius:6px; font-size:0.85rem;">
+      </div>
+      <div>
+        <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.25rem;">Description</label>
+        <textarea name="description" rows="3" placeholder="Detailed description: what you tested, what failed, how it impacts users..." required
+                  style="width:100%; font-size:0.85rem; padding:0.5rem; border:1px solid var(--border); border-radius:6px; resize:vertical;"></textarea>
+      </div>
+      <div>
+        <label style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:0.25rem;">WCAG Criteria (comma-separated, optional)</label>
+        <input type="text" name="wcag_criteria" placeholder="e.g., 2.1.1, 2.4.7"
+               style="width:100%; padding:0.4rem 0.75rem; border:1px solid var(--border); border-radius:6px; font-size:0.85rem;">
+      </div>
+      <button type="submit" class="btn btn-primary" style="justify-self:start;">Add Finding</button>
+    </form>
+  </details>
+</div>
+
+{# Review Notes #}
+<div class="card">
+  <div class="card-header"><h3>Page Review Notes</h3></div>
+  <form hx-post="{% url 'dashboard:mark_page_reviewed' page.pk %}"
+        hx-target="#review-badge"
+        hx-swap="innerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="review_status" value="{{ page.review_status }}">
+    <input type="hidden" name="reviewed_by" value="{{ page.reviewed_by }}">
+    <textarea name="review_notes" rows="4" placeholder="Overall notes about this page's accessibility (manual testing observations, context, next steps)..."
+              style="width:100%; font-size:0.85rem; padding:0.5rem; border:1px solid var(--border); border-radius:6px; resize:vertical;">{{ page.review_notes }}</textarea>
+    <button type="submit" class="btn btn-outline" style="margin-top:0.5rem;">Save Notes</button>
+  </form>
+</div>
+{% endblock %}

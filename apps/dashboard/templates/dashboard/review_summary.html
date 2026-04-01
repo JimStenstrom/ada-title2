@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Review Session Summary — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Review Session Summary</h1>
+  {% if not session.is_complete %}
+  <form method="post" style="display:inline;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="complete">
+    <button type="submit" class="btn btn-primary"
+            onclick="return confirm('Mark this review session as complete?')">
+      Complete Session
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+{# Session Info #}
+<div class="card">
+  <table>
+    <tr><td><strong>Reviewer</strong></td><td>{{ session.reviewer_name }}</td></tr>
+    <tr><td><strong>Category</strong></td><td>{{ session.get_check_category_display }}</td></tr>
+    <tr><td><strong>Domain</strong></td><td>{{ session.domain|default:"All domains" }}</td></tr>
+    <tr><td><strong>Started</strong></td><td>{{ session.started_at|date:"F d, Y H:i" }}</td></tr>
+    <tr><td><strong>Completed</strong></td><td>{{ session.completed_at|date:"F d, Y H:i"|default:"In progress" }}</td></tr>
+    <tr><td><strong>Browser</strong></td><td style="font-size:0.8rem;">{{ session.browser_info|truncatechars:100 }}</td></tr>
+  </table>
+</div>
+
+{# Summary Metrics #}
+<div class="metrics-row">
+  <div class="metric-card">
+    <div class="metric-value">{{ session.pages_reviewed }}/{{ session.pages_total }}</div>
+    <div class="metric-label">Pages Reviewed</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ reviewed_checks }}/{{ total_checks }}</div>
+    <div class="metric-label">Checks Completed</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value" style="color:var(--success);">{{ passed }}</div>
+    <div class="metric-label">Passed</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value" style="color:var(--critical);">{{ failed }}</div>
+    <div class="metric-label">Failed</div>
+  </div>
+</div>
+
+{# Per-Page Results #}
+<div class="card">
+  <div class="card-header"><h3>Results by Page</h3></div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Page</th><th>Passed</th><th>Failed</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for pd in pages_data %}
+        <tr>
+          <td><a href="{% url 'dashboard:page_detail' pd.page.pk %}">{{ pd.page.url|truncatechars:60 }}</a></td>
+          <td><span style="color:var(--success);">{{ pd.pass_count }}</span></td>
+          <td>
+            {% if pd.fail_count %}
+            <span style="color:var(--critical); font-weight:600;">{{ pd.fail_count }}</span>
+            {% else %}
+            <span style="color:var(--text-light);">0</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not session.is_complete %}
+            <a href="{% url 'dashboard:review_page' session.id pd.page.pk %}" class="btn btn-outline" style="font-size:0.75rem; padding:0.25rem 0.5rem;">Re-review</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# Failed Items Detail #}
+{% if failed > 0 %}
+<div class="card">
+  <div class="card-header"><h3>Failed Checks</h3></div>
+  {% for pd in pages_data %}
+    {% for item in pd.items %}
+      {% if item.human_result == "fail" %}
+      <div class="violation-detail critical" style="margin-bottom:0.5rem;">
+        <div style="display:flex; justify-content:space-between;">
+          <strong>{{ item.check_label }}</strong>
+          <a href="{{ item.page.url }}" target="_blank" rel="noopener" style="font-size:0.8rem;">{{ item.page.url|truncatechars:40 }}</a>
+        </div>
+        {% if item.notes %}
+        <p style="margin-top:0.25rem; font-size:0.85rem; color:var(--text-light);">{{ item.notes }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

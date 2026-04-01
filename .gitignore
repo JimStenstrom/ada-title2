@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+.env
+media/
+staticfiles/
+*.egg-info/
+db.sqlite3
+static/axe/axe.min.js
+*.pdf

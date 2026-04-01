@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Overview — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Accessibility Overview</h1>
+  <a href="{% url 'dashboard:export_csv' %}" class="btn btn-outline">Export All CSV</a>
+</div>
+
+<div class="metrics-row">
+  <div class="metric-card">
+    <div class="metric-value">{{ total_domains }}</div>
+    <div class="metric-label">Active Domains</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ total_pages }}</div>
+    <div class="metric-label">Pages Scanned</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ total_violations }}</div>
+    <div class="metric-label">Open Violations</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value"><span class="score-badge {{ score_class }}">{{ overall_compliance }}%</span></div>
+    <div class="metric-label">Compliance Score</div>
+  </div>
+</div>
+
+<div class="charts-row">
+  <div class="card">
+    <div class="card-header"><h3>Compliance Trend</h3></div>
+    <div class="chart-container">
+      <canvas id="trendChart" height="250"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>Violations by Severity</h3></div>
+    <div class="chart-container">
+      <canvas id="severityChart" height="250"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="charts-row">
+  <div class="card">
+    <div class="card-header">
+      <h3>Top Violation Types</h3>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>Rule</th><th>Impact</th><th>Count</th></tr>
+        </thead>
+        <tbody>
+          {% for v in top_violations %}
+          <tr>
+            <td><code>{{ v.rule_id }}</code></td>
+            <td><span class="severity-pill {{ v.impact }}">{{ v.impact }}</span></td>
+            <td>{{ v.count }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3">No violations found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Worst Domains</h3>
+      <a href="{% url 'dashboard:domain_list' %}" class="btn btn-outline">View All</a>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>Domain</th><th>Score</th><th>Violations</th></tr>
+        </thead>
+        <tbody>
+          {% for d in worst_domains %}
+          <tr>
+            <td><a href="{% url 'dashboard:domain_detail' d.pk %}">{{ d.domain }}</a></td>
+            <td>
+              {% if d.compliance_score is not None %}
+              <span class="score-badge {% if d.compliance_score >= 80 %}good{% elif d.compliance_score >= 50 %}warning{% else %}bad{% endif %}">
+                {{ d.compliance_score|floatformat:0 }}%
+              </span>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ d.total_violations }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3">No domains scanned yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Recent Discoveries</h3>
+    <a href="{% url 'dashboard:discovery_feed' %}" class="btn btn-outline">View All</a>
+  </div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Domain</th><th>Method</th><th>Status</th><th>First Seen</th></tr></thead>
+      <tbody>
+        {% for d in recent_discoveries %}
+        <tr>
+          <td><a href="{% url 'dashboard:domain_detail' d.pk %}">{{ d.domain }}</a></td>
+          <td>{{ d.get_discovery_method_display }}</td>
+          <td><span class="status-badge {{ d.status }}">{{ d.get_status_display }}</span></td>
+          <td>{{ d.first_seen|date:"M d, Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">No domains discovered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const trendData = JSON.parse('{{ trend_json|escapejs }}');
+
+  if (trendData.labels.length >= 2) {
+    new Chart(document.getElementById('trendChart'), {
+      type: 'line',
+      data: {
+        labels: trendData.labels,
+        datasets: [{
+          label: 'Compliance Score (%)',
+          data: trendData.scores,
+          borderColor: '#1B3A5C',
+          backgroundColor: 'rgba(27, 58, 92, 0.1)',
+          fill: true,
+          tension: 0.3,
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: { y: { min: 0, max: 100 } }
+      }
+    });
+  } else {
+    document.getElementById('trendChart').parentElement.innerHTML =
+      '<p style="text-align:center; color:#666; padding:2rem;">Trend data will appear after multiple scan cycles.</p>';
+  }
+
+  new Chart(document.getElementById('severityChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Critical', 'Serious', 'Moderate', 'Minor'],
+      datasets: [{
+        data: [{{ critical_count }}, {{ serious_count }}, {{ moderate_count }}, {{ minor_count }}],
+        backgroundColor: ['#C5351B', '#E65100', '#F57F17', '#1565C0'],
+      }]
+    },
+    options: { responsive: true }
+  });
+</script>
+{% endblock %}

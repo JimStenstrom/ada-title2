@@ -1,0 +1,4 @@
+<div class="card">
+  <h3><a href="{% url 'dashboard:domain_detail' domain.pk %}">{{ domain.domain }}</a></h3>
+  <p>Score: {{ domain.compliance_score|floatformat:0|default:"—" }}% | Violations: {{ domain.total_violations }} | Pages: {{ domain.page_count }}</p>
+</div>

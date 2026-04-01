@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }} — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ report.title }}</h1>
+  {% if report.pdf_file %}
+  <a href="{% url 'reports:download_pdf' report.pk %}" class="btn btn-primary">Download PDF</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <table>
+    <tr><td><strong>Type</strong></td><td>{{ report.get_report_type_display }}</td></tr>
+    <tr><td><strong>Generated</strong></td><td>{{ report.generated_at|date:"F d, Y H:i" }}</td></tr>
+    <tr><td><strong>Sent</strong></td><td>{{ report.sent_at|date:"F d, Y H:i"|default:"Not sent" }}</td></tr>
+    {% if report.department %}
+    <tr><td><strong>Department</strong></td><td>{{ report.department }}</td></tr>
+    {% endif %}
+    {% if report.sent_to %}
+    <tr><td><strong>Recipients</strong></td><td>{{ report.sent_to|join:", " }}</td></tr>
+    {% endif %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+<div class="violation-detail {{ mv.severity }}" id="manual-v-{{ mv.pk }}" style="border-left-style:dashed;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+    <div>
+      <span class="severity-pill {{ mv.severity }}">{{ mv.severity }}</span>
+      <span style="background:var(--primary); color:#fff; padding:0.15rem 0.5rem; border-radius:3px; font-size:0.7rem; margin-left:0.5rem;">MANUAL</span>
+      <strong style="margin-left:0.5rem;">{{ mv.title }}</strong>
+    </div>
+    <form hx-post="{% url 'dashboard:update_manual_violation_status' mv.pk %}"
+          hx-target="#manual-v-{{ mv.pk }}"
+          hx-swap="outerHTML"
+          style="display:flex; gap:0.25rem; align-items:center;">
+      {% csrf_token %}
+      <select name="status" class="form-select" onchange="this.form.requestSubmit()" style="font-size:0.75rem;">
+        {% for val, label in statuses %}
+        <option value="{{ val }}" {% if mv.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  <p>{{ mv.description }}</p>
+  <div style="margin-top:0.5rem; font-size:0.8rem; color:var(--text-light);">
+    <span>{{ mv.get_category_display }}</span>
+    {% if mv.wcag_criteria %} | WCAG {{ mv.wcag_criteria|join:", " }}{% endif %}
+    | Found by {{ mv.found_by }} on {{ mv.found_at|date:"M d, Y" }}
+  </div>
+</div>

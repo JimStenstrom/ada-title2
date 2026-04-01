@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: letter; margin: 0.75in; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #333; font-size: 10pt; line-height: 1.5; }
+  h1 { color: #1B3A5C; font-size: 22pt; margin-bottom: 0.25em; border-bottom: 3px solid #1B3A5C; padding-bottom: 0.25em; }
+  h2 { color: #1B3A5C; font-size: 14pt; margin-top: 1.5em; margin-bottom: 0.5em; border-bottom: 1px solid #ddd; padding-bottom: 0.25em; }
+  h3 { color: #1B3A5C; font-size: 11pt; margin-top: 1em; }
+  .subtitle { font-size: 11pt; color: #666; margin-bottom: 1.5em; }
+  .disclaimer { background: #FFF3CD; border: 1px solid #FFECB5; padding: 8pt; border-radius: 4pt; font-size: 9pt; color: #664D03; margin: 1em 0; }
+
+  /* Metrics */
+  .metrics { display: flex; gap: 12pt; margin: 1em 0 1.5em; }
+  .metric { background: #f5f5f5; padding: 12pt; border-radius: 6pt; text-align: center; flex: 1; }
+  .metric .val { font-size: 20pt; font-weight: 700; color: #1B3A5C; }
+  .metric .lbl { font-size: 8pt; color: #666; text-transform: uppercase; letter-spacing: 0.5pt; }
+  .metric.danger .val { color: #C5351B; }
+  .metric.warning .val { color: #E65100; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 0.5em 0 1em; font-size: 9pt; }
+  th { background: #f5f5f5; padding: 5pt 8pt; text-align: left; font-size: 8pt; text-transform: uppercase; color: #666; border-bottom: 2pt solid #ddd; }
+  td { padding: 5pt 8pt; border-bottom: 0.5pt solid #eee; vertical-align: top; }
+  tr:nth-child(even) { background: #fafafa; }
+
+  /* Severity */
+  .critical { color: #C5351B; font-weight: 600; }
+  .serious { color: #E65100; font-weight: 600; }
+  .moderate { color: #F57F17; }
+  .low { color: #1565C0; }
+
+  /* Risk tiers */
+  .tier-high { background: #FDECEA; border-left: 4pt solid #C5351B; padding: 6pt 10pt; margin: 6pt 0; }
+  .tier-medium { background: #FFF8E1; border-left: 4pt solid #F57F17; padding: 6pt 10pt; margin: 6pt 0; }
+  .tier-low { background: #E8F5E9; border-left: 4pt solid #2E7D32; padding: 6pt 10pt; margin: 6pt 0; }
+
+  .risk-badge { display: inline-block; padding: 2pt 8pt; border-radius: 3pt; font-size: 8pt; font-weight: 700; color: white; }
+  .risk-high { background: #C5351B; }
+  .risk-medium { background: #F57F17; }
+  .risk-low { background: #2E7D32; }
+
+  /* Cull */
+  .cull-box { background: #FCE4EC; border: 1px solid #F8BBD0; border-radius: 4pt; padding: 8pt; margin: 6pt 0; font-size: 9pt; }
+  .cull-box .label { color: #C62828; font-weight: 700; font-size: 8pt; text-transform: uppercase; }
+
+  code { background: #f0f0f0; padding: 1pt 3pt; border-radius: 2pt; font-size: 8.5pt; }
+  .footer { margin-top: 2em; padding-top: 0.5em; border-top: 1pt solid #ddd; font-size: 8pt; color: #999; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Risk Analysis &amp; Compliance Report</h1>
+<div class="subtitle">
+  Generated: {{ generated_at|date:"F d, Y" }}
+</div>
+
+<div class="disclaimer">
+  <strong>Important:</strong> This risk analysis combines automated WCAG 2.1 AA scanning results with
+  weighted scoring across severity, density, blast radius, compliance gap, and legal exposure factors.
+  Risk tiers are recommendations — manual review and business context should inform final remediation decisions.
+</div>
+
+<!-- =============== EXECUTIVE SUMMARY =============== -->
+<h2>Executive Summary</h2>
+
+<div class="metrics">
+  <div class="metric"><div class="val">{{ total_domains }}</div><div class="lbl">Domains Scanned</div></div>
+  <div class="metric"><div class="val">{{ total_pages|default:"0" }}</div><div class="lbl">Pages Analyzed</div></div>
+  <div class="metric"><div class="val">{{ overall_score }}%</div><div class="lbl">Overall Compliance</div></div>
+  <div class="metric danger"><div class="val">{{ total_violations|default:"0" }}</div><div class="lbl">Total Violations</div></div>
+</div>
+
+<p>
+  Of <strong>{{ total_pages }}</strong> pages scanned across <strong>{{ total_domains }}</strong> domains,
+  <strong>{{ compliant_pages }}</strong> pages ({{ overall_score }}%) passed with zero violations.
+  <strong class="critical">{{ critical_count }}</strong> critical and
+  <strong class="serious">{{ serious_count }}</strong> serious violations remain open.
+</p>
+
+<p>
+  <strong>Legal exposure:</strong> {{ legal_pct }}% of all violations ({{ legal_count }}) involve WCAG criteria
+  most frequently cited in ADA and Section 508 litigation (1.1.1, 1.3.1, 1.4.3, 2.4.4, 4.1.2).
+</p>
+
+<!-- =============== RISK TIER SUMMARY =============== -->
+<h2>Risk Tier Summary</h2>
+
+<div class="metrics">
+  <div class="metric danger"><div class="val">{{ risk_summary.high_count }}</div><div class="lbl">High Risk</div></div>
+  <div class="metric warning"><div class="val">{{ risk_summary.medium_count }}</div><div class="lbl">Medium Risk</div></div>
+  <div class="metric"><div class="val">{{ risk_summary.low_count }}</div><div class="lbl">Low Risk</div></div>
+  <div class="metric danger"><div class="val">{{ risk_summary.cull_count }}</div><div class="lbl">Cull Candidates</div></div>
+</div>
+
+<p>
+  Domains are scored on a 0-100 risk scale combining five factors: <strong>impact severity</strong> (30%),
+  <strong>violation density</strong> (25%), <strong>blast radius</strong> (15%),
+  <strong>compliance gap</strong> (15%), and <strong>legal exposure</strong> (15%).
+  Scores &ge; 70 = High Risk, &ge; 40 = Medium Risk, &lt; 40 = Low Risk.
+</p>
+
+<!-- =============== HIGH-RISK DOMAINS =============== -->
+<div class="page-break"></div>
+<h2>High-Risk Domains</h2>
+
+{% if high_risk %}
+<table>
+  <thead>
+    <tr>
+      <th>Domain</th>
+      <th>Risk Score</th>
+      <th>Pages</th>
+      <th>Violations</th>
+      <th>Critical</th>
+      <th>V/Page</th>
+      <th>Compliance</th>
+      <th>Department</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for d in high_risk %}
+    <tr>
+      <td><strong>{{ d.domain }}</strong></td>
+      <td><span class="risk-badge risk-high">{{ d.risk_score }}</span></td>
+      <td>{{ d.page_count }}</td>
+      <td class="critical">{{ d.total_violations }}</td>
+      <td class="critical">{{ d.critical_violations }}</td>
+      <td>{{ d.violations_per_page }}</td>
+      <td>{{ d.compliance_score }}%</td>
+      <td>{{ d.department }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% for d in high_risk|slice:":5" %}
+<div class="tier-high">
+  <h3>{{ d.domain }} — Risk Score: {{ d.risk_score }}/100</h3>
+  <p>
+    {{ d.page_count }} pages | {{ d.total_violations }} violations
+    ({{ d.critical_violations }} critical, {{ d.serious_violations }} serious)
+    | {{ d.compliance_score }}% compliance
+    | {{ d.department }}
+  </p>
+  <p style="font-size: 8pt; color: #666;">
+    <strong>Score components:</strong>
+    Impact: {{ d.components.impact_severity }} |
+    Density: {{ d.components.violation_density }} |
+    Blast radius: {{ d.components.blast_radius }} |
+    Compliance gap: {{ d.components.compliance_gap }} |
+    Legal exposure: {{ d.components.legal_exposure }}
+  </p>
+  {% if d.cull_candidate %}
+  <div class="cull-box">
+    <div class="label">Cull Candidate</div>
+    {% for reason in d.cull_reasons %}
+    <div>{{ reason }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% else %}
+<p>No domains in the high-risk tier.</p>
+{% endif %}
+
+<!-- =============== CULL CANDIDATES =============== -->
+{% if cull_candidates %}
+<div class="page-break"></div>
+<h2>Cull Candidates — Consider for Deletion</h2>
+
+<p>
+  These {{ cull_candidates|length }} domain(s) have violation density or compliance levels so severe that
+  <strong>deleting or archiving the content may be more efficient than remediation</strong>.
+  Subject matter experts should confirm whether these pages still serve a business need before action is taken.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Domain</th>
+      <th>Risk Score</th>
+      <th>Pages</th>
+      <th>Violations</th>
+      <th>V/Page</th>
+      <th>Compliance</th>
+      <th>Reason</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for d in cull_candidates %}
+    <tr>
+      <td><strong>{{ d.domain }}</strong></td>
+      <td><span class="risk-badge risk-high">{{ d.risk_score }}</span></td>
+      <td>{{ d.page_count }}</td>
+      <td class="critical">{{ d.total_violations }}</td>
+      <td>{{ d.violations_per_page }}</td>
+      <td>{{ d.compliance_score }}%</td>
+      <td style="font-size: 7.5pt; line-height: 1.3;">
+        {% for reason in d.cull_reasons %}
+        &bull; {{ reason }}{% if not forloop.last %}<br>{% endif %}
+        {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<!-- =============== MEDIUM-RISK DOMAINS =============== -->
+<div class="page-break"></div>
+<h2>Medium-Risk Domains</h2>
+
+{% if medium_risk %}
+<table>
+  <thead>
+    <tr>
+      <th>Domain</th>
+      <th>Risk Score</th>
+      <th>Pages</th>
+      <th>Violations</th>
+      <th>V/Page</th>
+      <th>Compliance</th>
+      <th>Department</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for d in medium_risk %}
+    <tr>
+      <td><strong>{{ d.domain }}</strong></td>
+      <td><span class="risk-badge risk-medium">{{ d.risk_score }}</span></td>
+      <td>{{ d.page_count }}</td>
+      <td>{{ d.total_violations }}</td>
+      <td>{{ d.violations_per_page }}</td>
+      <td>{{ d.compliance_score }}%</td>
+      <td>{{ d.department }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No domains in the medium-risk tier.</p>
+{% endif %}
+
+<!-- =============== LOW-RISK DOMAINS =============== -->
+<h2>Low-Risk Domains</h2>
+
+{% if low_risk %}
+<table>
+  <thead>
+    <tr>
+      <th>Domain</th>
+      <th>Risk Score</th>
+      <th>Pages</th>
+      <th>Violations</th>
+      <th>Compliance</th>
+      <th>Department</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for d in low_risk %}
+    <tr>
+      <td>{{ d.domain }}</td>
+      <td><span class="risk-badge risk-low">{{ d.risk_score }}</span></td>
+      <td>{{ d.page_count }}</td>
+      <td>{{ d.total_violations }}</td>
+      <td>{{ d.compliance_score }}%</td>
+      <td>{{ d.department }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No domains in the low-risk tier.</p>
+{% endif %}
+
+<!-- =============== IMAGE ACCESSIBILITY INVENTORY =============== -->
+<div class="page-break"></div>
+<h2>Image Accessibility Inventory</h2>
+
+<p>
+  <strong>{{ image_inventory.total }}</strong> images across scanned pages are missing alternative text
+  or have inadequate alt attributes (<code>image-alt</code> rule).
+</p>
+
+{% if image_inventory.by_domain %}
+<h3>By Domain (Top 20)</h3>
+<table>
+  <thead><tr><th>Domain</th><th>Missing Alt</th><th>Pages Affected</th></tr></thead>
+  <tbody>
+    {% for item in image_inventory.by_domain|slice:":20" %}
+    <tr>
+      <td>{{ item.domain }}</td>
+      <td class="serious">{{ item.count }}</td>
+      <td>{{ item.page_count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if image_inventory.by_department %}
+<h3>By Department</h3>
+<table>
+  <thead><tr><th>Department</th><th>Missing Alt</th><th>Domains</th><th>Pages</th></tr></thead>
+  <tbody>
+    {% for item in image_inventory.by_department %}
+    <tr>
+      <td>{{ item.department }}</td>
+      <td class="serious">{{ item.count }}</td>
+      <td>{{ item.domain_count }}</td>
+      <td>{{ item.page_count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if image_inventory.duplicates %}
+<h3>Duplicate Inaccessible Images</h3>
+<p>These images appear on multiple pages without alt text — fixing the source asset resolves all instances:</p>
+<table>
+  <thead><tr><th>Image Element</th><th>Occurrences</th><th>Pages</th></tr></thead>
+  <tbody>
+    {% for item in image_inventory.duplicates|slice:":15" %}
+    <tr>
+      <td><code style="font-size: 7.5pt; word-break: break-all;">{{ item.html_snippet|truncatechars:120 }}</code></td>
+      <td>{{ item.count }}</td>
+      <td>{{ item.page_count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<!-- =============== DEPARTMENT ROLL-UP =============== -->
+{% if departments %}
+<div class="page-break"></div>
+<h2>Department Roll-up</h2>
+
+<p>Accessibility compliance by department. Departments with the most violations should coordinate with their
+web coordinators to prioritize remediation.</p>
+
+<table>
+  <thead>
+    <tr><th>Department</th><th>Domains</th><th>Pages</th><th>Violations</th><th>Compliance</th></tr>
+  </thead>
+  <tbody>
+    {% for dept in departments %}
+    <tr>
+      <td><strong>{{ dept.name }}</strong></td>
+      <td>{{ dept.domain_count }}</td>
+      <td>{{ dept.page_count }}</td>
+      <td>{% if dept.total_violations > 100 %}<span class="critical">{{ dept.total_violations }}</span>{% else %}{{ dept.total_violations }}{% endif %}</td>
+      <td>{{ dept.compliance_score }}%</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<!-- =============== LEGAL EXPOSURE =============== -->
+<div class="page-break"></div>
+<h2>Legal Exposure Analysis</h2>
+
+<p>
+  <strong>{{ legal_count }}</strong> violations ({{ legal_pct }}% of total) involve WCAG success criteria
+  most frequently cited in accessibility lawsuits. These represent the highest legal liability.
+</p>
+
+<table>
+  <thead><tr><th>WCAG Criteria</th><th>Violations</th><th>Description</th></tr></thead>
+  <tbody>
+    {% for lv in legal_by_criteria %}
+    <tr>
+      <td><code>{{ lv.wcag_criteria }}</code></td>
+      <td class="critical">{{ lv.count }}</td>
+      <td style="font-size: 8pt;">
+        {% if "1.1.1" in lv.wcag_criteria|join:", " %}Non-text Content (images, media)
+        {% elif "1.3.1" in lv.wcag_criteria|join:", " %}Info and Relationships (structure, labels)
+        {% elif "1.4.3" in lv.wcag_criteria|join:", " %}Contrast (Minimum)
+        {% elif "2.4.4" in lv.wcag_criteria|join:", " %}Link Purpose (In Context)
+        {% elif "4.1.2" in lv.wcag_criteria|join:", " %}Name, Role, Value (forms, ARIA)
+        {% else %}WCAG 2.1 AA
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- =============== TOP VIOLATIONS =============== -->
+<h2>Top Violation Types</h2>
+
+<table>
+  <thead><tr><th>Rule</th><th>Severity</th><th>Count</th><th>Pages</th><th>Fix Type</th></tr></thead>
+  <tbody>
+    {% for v in all_violations %}
+    <tr>
+      <td><code>{{ v.rule_id }}</code></td>
+      <td><span class="{{ v.impact }}">{{ v.impact }}</span></td>
+      <td>{{ v.count }}</td>
+      <td>{{ v.pages }}</td>
+      <td>{% if v.systemic %}Template{% else %}Per-page{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- =============== METHODOLOGY =============== -->
+<h2>Methodology</h2>
+
+<p>This risk analysis was conducted using:</p>
+<ul>
+  <li><strong>axe-core 4.9</strong> — WCAG 2.1 Level AA automated scanning (Deque Systems)</li>
+  <li><strong>Playwright</strong> — Headless Chromium for JS-rendered content</li>
+  <li><strong>Weighted risk scoring</strong> — composite of severity, density, blast radius, compliance gap, and legal exposure</li>
+</ul>
+
+<h3>Risk Score Components</h3>
+<table>
+  <thead><tr><th>Component</th><th>Weight</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Impact Severity</td><td>30%</td><td>Ratio of critical violations to total</td></tr>
+    <tr><td>Violation Density</td><td>25%</td><td>Violations per page, normalized (cap: 30/page)</td></tr>
+    <tr><td>Blast Radius</td><td>15%</td><td>Page count relative to largest domain</td></tr>
+    <tr><td>Compliance Gap</td><td>15%</td><td>Distance from 100% compliance</td></tr>
+    <tr><td>Legal Exposure</td><td>15%</td><td>% of violations on high-litigation WCAG criteria</td></tr>
+  </tbody>
+</table>
+
+<h2>Recommendations</h2>
+<ol>
+  <li><strong>Cull candidates first</strong> — Remove or archive domains/pages where remediation cost exceeds value. This immediately reduces your liability surface.</li>
+  <li><strong>Template-level fixes</strong> — Address systemic violations (form labels, link styling, ARIA) in shared templates to resolve thousands of violations at once.</li>
+  <li><strong>Establish a publication gate</strong> — Prevent new inaccessible content from being published. Integrate accessibility checks into the Drupal publishing workflow.</li>
+  <li><strong>Media library audit</strong> — Use the image accessibility inventory to identify and fix or remove inaccessible images, especially duplicates appearing across many pages.</li>
+  <li><strong>Department accountability</strong> — Share department roll-up data with web coordinators. Assign clear ownership and remediation timelines.</li>
+  <li><strong>Re-scan cadence</strong> — Weekly automated scans to track remediation progress and catch new violations before they accumulate.</li>
+</ol>
+
+<div class="footer">
+  <p>ADA Title II Compliance Scanner v1.1 | Web Accessibility Compliance Platform</p>
+  <p>Risk Analysis Report generated automatically.</p>
+</div>
+
+</body>
+</html>

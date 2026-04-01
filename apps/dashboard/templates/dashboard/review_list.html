@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Review Sessions — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Guided Review</h1>
+  <a href="{% url 'dashboard:start_review' %}" class="btn btn-primary">Start New Review Session</a>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Review Sessions</h3></div>
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Reviewer</th>
+          <th>Category</th>
+          <th>Domain</th>
+          <th>Progress</th>
+          <th>Started</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td>{{ s.reviewer_name }}</td>
+          <td>{{ s.get_check_category_display }}</td>
+          <td>{{ s.domain|default:"All domains" }}</td>
+          <td>
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+              <div style="background:var(--border); border-radius:4px; height:6px; width:80px; overflow:hidden;">
+                <div style="background:var(--primary); height:100%; width:{{ s.progress_pct }}%;"></div>
+              </div>
+              <span style="font-size:0.8rem;">{{ s.pages_reviewed }}/{{ s.pages_total }}</span>
+            </div>
+          </td>
+          <td>{{ s.started_at|date:"M d, H:i" }}</td>
+          <td>
+            {% if s.is_complete %}
+            <span class="score-badge good">Complete</span>
+            {% else %}
+            <span class="score-badge warning">In Progress</span>
+            {% endif %}
+          </td>
+          <td><a href="{% url 'dashboard:review_session_summary' s.id %}" class="btn btn-outline" style="font-size:0.75rem; padding:0.25rem 0.5rem;">View</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center; color:var(--text-light); padding:2rem;">
+          No review sessions yet. <a href="{% url 'dashboard:start_review' %}">Start your first review</a>.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

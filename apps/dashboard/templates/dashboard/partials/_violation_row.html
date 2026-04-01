@@ -1,0 +1,23 @@
+<tr id="violation-{{ v.pk }}">
+  <td><input type="checkbox" name="violation_ids" value="{{ v.pk }}" class="v-check" form="bulk-form"></td>
+  <td><code>{{ v.rule_id }}</code></td>
+  <td><span class="severity-pill {{ v.impact }}">{{ v.impact }}</span></td>
+  <td><a href="{% url 'dashboard:page_detail' v.page.pk %}">{{ v.page.url|truncatechars:50 }}</a></td>
+  <td>
+    <form hx-post="{% url 'dashboard:update_issue_status' v.pk %}"
+          hx-target="#violation-{{ v.pk }}"
+          hx-swap="outerHTML">
+      {% csrf_token %}
+      <select name="status" class="form-select" onchange="this.form.requestSubmit()">
+        <option value="open" {% if v.status == "open" %}selected{% endif %}>Open</option>
+        <option value="acknowledged" {% if v.status == "acknowledged" %}selected{% endif %}>Acknowledged</option>
+        <option value="in_progress" {% if v.status == "in_progress" %}selected{% endif %}>In Progress</option>
+        <option value="fixed" {% if v.status == "fixed" %}selected{% endif %}>Fixed</option>
+        <option value="wont_fix" {% if v.status == "wont_fix" %}selected{% endif %}>Won't Fix</option>
+        <option value="false_positive" {% if v.status == "false_positive" %}selected{% endif %}>False Positive</option>
+      </select>
+    </form>
+  </td>
+  <td>{{ v.first_detected|date:"M d" }}</td>
+  <td><a href="{% url 'dashboard:page_detail' v.page.pk %}" class="btn btn-outline" style="font-size:0.75rem; padding:0.25rem 0.5rem;">Review</a></td>
+</tr>

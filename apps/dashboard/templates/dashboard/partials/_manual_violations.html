@@ -1,0 +1,5 @@
+{% for mv in manual_violations %}
+{% include "dashboard/partials/_manual_violation_row.html" %}
+{% empty %}
+<p style="color:var(--text-light);">No manual findings yet. Use the form below to add findings from keyboard testing, screen reader testing, or other manual review.</p>
+{% endfor %}

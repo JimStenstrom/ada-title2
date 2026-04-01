@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Domains — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Domains</h1>
+  <a href="{% url 'dashboard:export_csv' %}" class="btn btn-outline">Export CSV</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search domains..."
+           class="search-input"
+           hx-get="{% url 'dashboard:domain_list' %}"
+           hx-target="#domain-table-body"
+           hx-trigger="keyup changed delay:300ms"
+           hx-include="[name='status']"
+           hx-swap="innerHTML">
+    <select name="status" class="form-select"
+            hx-get="{% url 'dashboard:domain_list' %}"
+            hx-target="#domain-table-body"
+            hx-include="[name='q']"
+            hx-swap="innerHTML">
+      <option value="">All statuses</option>
+      <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active</option>
+      <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Inactive</option>
+      <option value="redirects" {% if status_filter == "redirects" %}selected{% endif %}>Redirects</option>
+      <option value="excluded" {% if status_filter == "excluded" %}selected{% endif %}>Excluded</option>
+      <option value="unknown" {% if status_filter == "unknown" %}selected{% endif %}>Unknown</option>
+    </select>
+  </div>
+
+  {# Bulk Actions #}
+  <form id="domain-bulk-form" hx-post="{% url 'dashboard:bulk_exclude_domains' %}" hx-swap="innerHTML" hx-target="#domain-bulk-result"
+        style="padding:0.5rem 1rem; background:var(--bg); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:0.5rem;">
+    {% csrf_token %}
+    <label style="font-size:0.8rem; font-weight:600;">Bulk:</label>
+    <select name="bulk_action" class="form-select" style="font-size:0.8rem;">
+      <option value="exclude">Mark Excluded</option>
+      <option value="activate">Mark Active</option>
+    </select>
+    <button type="submit" class="btn btn-outline" style="font-size:0.75rem; padding:0.25rem 0.5rem;">Apply to Selected</button>
+    <span id="domain-bulk-result" style="font-size:0.8rem;"></span>
+  </form>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="select-all-domains" onclick="document.querySelectorAll('.d-check').forEach(c => c.checked = this.checked)"></th>
+          <th><a href="?sort=domain" hx-get="{% url 'dashboard:domain_list' %}?sort=domain" hx-target="#domain-table-body" hx-swap="innerHTML">Domain</a></th>
+          <th>Status</th>
+          <th><a href="?sort=-compliance_score" hx-get="{% url 'dashboard:domain_list' %}?sort=-compliance_score" hx-target="#domain-table-body" hx-swap="innerHTML">Score</a></th>
+          <th><a href="?sort=-total_violations" hx-get="{% url 'dashboard:domain_list' %}?sort=-total_violations" hx-target="#domain-table-body" hx-swap="innerHTML">Violations</a></th>
+          <th>Pages</th>
+          <th>Department</th>
+          <th>Last Crawled</th>
+        </tr>
+      </thead>
+      <tbody id="domain-table-body">
+        {% include "dashboard/partials/_domain_rows.html" %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

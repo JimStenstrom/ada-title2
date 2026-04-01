@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}A11y Scanner{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <h2>A11y Scanner</h2>
+      <span class="version">v1.1</span>
+    </div>
+    <ul>
+      <li><a href="{% url 'dashboard:overview' %}" class="{% if request.resolver_match.url_name == 'overview' %}active{% endif %}">Overview</a></li>
+      <li><a href="{% url 'dashboard:domain_list' %}" class="{% if 'domain' in request.resolver_match.url_name %}active{% endif %}">Domains</a></li>
+      <li><a href="{% url 'dashboard:department_list' %}" class="{% if 'department' in request.resolver_match.url_name %}active{% endif %}">Departments</a></li>
+      <li><a href="{% url 'dashboard:status' %}" class="{% if 'status' in request.resolver_match.url_name %}active{% endif %}">Status</a></li>
+      <li><a href="{% url 'dashboard:discovery_feed' %}" class="{% if 'discovery' in request.resolver_match.url_name %}active{% endif %}">Discovery</a></li>
+      <li><a href="{% url 'dashboard:issue_tracker' %}" class="{% if 'issue' in request.resolver_match.url_name %}active{% endif %}">Issues</a></li>
+      <li><a href="{% url 'dashboard:low_hanging_fruit' %}" class="{% if 'low_hanging' in request.resolver_match.url_name %}active{% endif %}">Quick Wins</a></li>
+      <li><a href="{% url 'dashboard:review_list' %}" class="{% if 'review' in request.resolver_match.url_name %}active{% endif %}">Review</a></li>
+      <li><a href="{% url 'reports:report_list' %}">Reports</a></li>
+    </ul>
+  </nav>
+  <main class="content">
+    <div class="disclaimer-banner">
+      &#9888;&#65039; Automated scanning detects ~30&ndash;40% of WCAG violations.
+      Manual review is required for complete compliance.
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

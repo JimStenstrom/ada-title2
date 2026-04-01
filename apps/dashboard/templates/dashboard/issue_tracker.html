@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Issues — A11y Scanner{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Issue Tracker</h1>
+  <a href="{% url 'dashboard:export_csv' %}" class="btn btn-outline">Export CSV</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by rule or URL..."
+           class="search-input"
+           hx-get="{% url 'dashboard:issue_tracker' %}"
+           hx-target="#violation-table-body"
+           hx-trigger="keyup changed delay:300ms"
+           hx-include="[name='status'],[name='impact']"
+           hx-swap="innerHTML">
+    <div style="display:flex; gap:0.5rem;">
+      <select name="status" class="form-select"
+              hx-get="{% url 'dashboard:issue_tracker' %}"
+              hx-target="#violation-table-body"
+              hx-include="[name='q'],[name='impact']"
+              hx-swap="innerHTML">
+        <option value="">All statuses</option>
+        <option value="open" {% if status_filter == "open" %}selected{% endif %}>Open</option>
+        <option value="acknowledged" {% if status_filter == "acknowledged" %}selected{% endif %}>Acknowledged</option>
+        <option value="in_progress" {% if status_filter == "in_progress" %}selected{% endif %}>In Progress</option>
+        <option value="fixed" {% if status_filter == "fixed" %}selected{% endif %}>Fixed</option>
+        <option value="wont_fix" {% if status_filter == "wont_fix" %}selected{% endif %}>Won't Fix</option>
+        <option value="false_positive" {% if status_filter == "false_positive" %}selected{% endif %}>False Positive</option>
+      </select>
+      <select name="impact" class="form-select"
+              hx-get="{% url 'dashboard:issue_tracker' %}"
+              hx-target="#violation-table-body"
+              hx-include="[name='q'],[name='status']"
+              hx-swap="innerHTML">
+        <option value="">All severities</option>
+        <option value="critical" {% if impact_filter == "critical" %}selected{% endif %}>Critical</option>
+        <option value="serious" {% if impact_filter == "serious" %}selected{% endif %}>Serious</option>
+        <option value="moderate" {% if impact_filter == "moderate" %}selected{% endif %}>Moderate</option>
+        <option value="minor" {% if impact_filter == "minor" %}selected{% endif %}>Minor</option>
+      </select>
+    </div>
+  </div>
+
+  {# Bulk Actions #}
+  <form id="bulk-form" hx-post="{% url 'dashboard:bulk_update_violations' %}" hx-swap="innerHTML" hx-target="#bulk-result"
+        style="padding:0.5rem 1rem; background:var(--bg); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:0.5rem;">
+    {% csrf_token %}
+    <label style="font-size:0.8rem; font-weight:600;">Bulk:</label>
+    <select name="bulk_status" class="form-select" style="font-size:0.8rem;">
+      <option value="">Select status...</option>
+      <option value="acknowledged">Acknowledged</option>
+      <option value="in_progress">In Progress</option>
+      <option value="fixed">Fixed</option>
+      <option value="wont_fix">Won't Fix</option>
+      <option value="false_positive">False Positive</option>
+    </select>
+    <button type="submit" class="btn btn-outline" style="font-size:0.75rem; padding:0.25rem 0.5rem;">Apply to Selected</button>
+    <span id="bulk-result" style="font-size:0.8rem;"></span>
+  </form>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="select-all" onclick="document.querySelectorAll('.v-check').forEach(c => c.checked = this.checked)"></th>
+          <th>Rule</th>
+          <th>Impact</th>
+          <th>Page</th>
+          <th>Status</th>
+          <th>Detected</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="violation-table-body">
+        {% include "dashboard/partials/_violation_rows.html" %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

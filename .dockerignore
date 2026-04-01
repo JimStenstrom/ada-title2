@@ -1,0 +1,9 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.git/
+.env
+media/
+staticfiles/
+*.egg-info/

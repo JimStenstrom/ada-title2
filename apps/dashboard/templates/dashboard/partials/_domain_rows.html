@@ -1,0 +1,20 @@
+{% for d in domains %}
+<tr{% if d.status == "excluded" %} style="opacity:0.5;"{% endif %}>
+  <td><input type="checkbox" name="domain_ids" value="{{ d.pk }}" class="d-check" form="domain-bulk-form"></td>
+  <td><a href="{% url 'dashboard:domain_detail' d.pk %}">{{ d.domain }}</a></td>
+  <td><span class="status-badge {{ d.status }}">{{ d.get_status_display }}</span></td>
+  <td>
+    {% if d.compliance_score is not None %}
+    <span class="score-badge {% if d.compliance_score >= 80 %}good{% elif d.compliance_score >= 50 %}warning{% else %}bad{% endif %}">
+      {{ d.compliance_score|floatformat:0 }}%
+    </span>
+    {% else %}&mdash;{% endif %}
+  </td>
+  <td>{{ d.total_violations }}</td>
+  <td>{{ d.page_count }}</td>
+  <td>{{ d.department|default:"—" }}</td>
+  <td>{{ d.last_crawled|date:"M d, Y"|default:"Never" }}</td>
+</tr>
+{% empty %}
+<tr><td colspan="8">No domains found.</td></tr>
+{% endfor %}
